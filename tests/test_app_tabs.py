@@ -336,3 +336,22 @@ async def test_source_pane_is_coloured_and_other_text_is_not(app, tmp_path):
         await pilot.pause(0.5)
         assert not view.pld and not any(view._highlights.values())
         assert view.soft_wrap  # prose still wraps
+
+
+async def test_find_programmer_rechecks(app, monkeypatch):
+    calls = []
+    real = minipro.detect_programmer
+
+    def counting():
+        calls.append(1)
+        return real()
+
+    monkeypatch.setattr("minigecko.core.detect_programmer", counting)
+    async with app.run_test(size=(120, 36)) as pilot:
+        await pilot.pause(0.5)
+        assert len(calls) == 1  # once at start-up
+        await pilot.press("p")
+        await pilot.pause(0.5)
+        assert len(calls) == 2
+        assert app.check_action("find_programmer", ()) is True  # enabled again when done
+        assert "Programmer:" in app.sub_title

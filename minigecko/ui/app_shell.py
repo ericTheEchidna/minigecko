@@ -71,6 +71,7 @@ class MinigeckoApp(App):
         Binding("escape", "leave_editor", "Leave editor", show=False),
         Binding("s", "select_ic", "Select IC"),
         Binding("d", "ic_ops", "IC Ops"),
+        Binding("p", "find_programmer", "Find programmer"),
         Binding("h", "help", "Help"),
         Binding("o", "options", "Options"),
         Binding("y", "copy_command", "Copy command"),
@@ -94,6 +95,7 @@ class MinigeckoApp(App):
         self._discard_armed: str | None = None  # action that may discard edits on its next press
         self._compiling = False  # a compile is running; F9 waits for it
         self._text_title = ""  # left pane's title, before any note
+        self._detecting = False  # a programmer check is running
 
     def _on_command(self, command: str, note: str = "") -> None:
         """Log an external command line; called from any thread before it runs."""
@@ -239,8 +241,19 @@ class MinigeckoApp(App):
 
         set_command_listener(None)  # the listener is module-wide; drop this app's
 
-    @work(thread=True)
+    def action_find_programmer(self) -> None:
+        """Look again for a programmer, e.g. after plugging one in."""
+        self._poll_programmer()
+
     def _poll_programmer(self) -> None:
+        self._detecting = True
+        self._programmer_label = "Programmer: checking…"
+        self._update_subtitle()
+        self.refresh_bindings()
+        self._detect_programmer()
+
+    @work(thread=True)
+    def _detect_programmer(self) -> None:
         from minigecko.core import detect_programmer, is_emulated
 
         emulated = is_emulated()
@@ -259,6 +272,8 @@ class MinigeckoApp(App):
             label = "Programmer: not detected"
 
         def _update() -> None:
+            self._detecting = False
+            self.refresh_bindings()
             self._programmer_label = label
             self._update_subtitle()
             if info.connected:
@@ -504,6 +519,8 @@ class MinigeckoApp(App):
             if not self._data_path or self._data_path.suffix.lower() != ".pld" or self._read_from:
                 return False
             return None if self._compiling else True  # None: shown, greyed out, while it runs
+        if action == "find_programmer":
+            return None if self._detecting else True  # greyed out while a check runs
         return True
 
     def action_ic_ops(self) -> None:

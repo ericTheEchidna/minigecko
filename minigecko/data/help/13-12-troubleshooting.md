@@ -12,6 +12,7 @@ Check the USB connection:
 - Confirm the programmer is plugged in and the USB cable is properly seated.
 - Try a different USB port or cable.
 - Unplug and replug the programmer.
+- Press `p` (Find programmer) to look again without restarting MiniGecko.
 
 Verify `minipro` can see the device:
 
